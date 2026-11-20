@@ -1,0 +1,868 @@
+/*
+ * Slack-style skin for the Teams web app.
+ *
+ * Scope: everything sits under html[data-tsx-theme], which main.js sets (and
+ * withholds in forced-colors / Windows High Contrast mode, where overriding
+ * colors would hide the system's own selection colors).
+ *
+ * Selectors use only data-tid attributes, ARIA, element ids and Fluent's
+ * semantic fui-* classes. Teams' hashed class names change between releases.
+ *
+ * Layout model (matches the Slack desktop client with a custom theme):
+ *   - the "frame" (title bar + app rail) is the theme's navigation color,
+ *     fading toward the selected-item color at the bottom;
+ *   - the sidebar is a pale tint of the navigation color with dark text, and
+ *     the selected conversation is a pill in the "selected item" color;
+ *   - sidebar + content sit in a white card with rounded corners inside the
+ *     frame.
+ *
+ * Colors: Fluent UI v9 reads colors from CSS custom properties that each
+ * FluentProvider defines on its own element. Each region sets a few --r-*
+ * variables, and one shared block maps Fluent's tokens onto them (with
+ * !important, on the region and on any provider nested inside it), so hover,
+ * pressed and selected states follow automatically.
+ *
+ * Sizes are measured from the Slack client: Lato 15px, 28px sidebar rows
+ * inset 8px with 6px corners, 18px/900 workspace name, 11px/700 rail labels,
+ * 40px top bar with a 28px search box, composer with 8px corners.
+ */
+
+/* Defaults for the default Slack theme (#9E0B2E,#0B4C8C,#137700,#1A8343).
+   main.js recomputes all of these from the saved theme, choosing text colors
+   by luminance so any Slack theme stays readable. */
+:root {
+  --tsx-frame: #9e0b2e;
+  --tsx-frame-bottom: #4d2f62;
+  --tsx-frame-fg: #ffffff;
+  --tsx-frame-fg-rgb: 255, 255, 255;
+  --tsx-side: #f5e7ea;
+  --tsx-side-bottom: #edeaef;
+  --tsx-side-hover: #edd1d7;
+  --tsx-side-pressed: #e7c3cc;
+  --tsx-side-fg: #7e0f2a;
+  --tsx-side-fg-rgb: 126, 15, 42;
+  --tsx-active: #0b4c8c;
+  --tsx-active-fg: #ffffff;
+  --tsx-presence: #137700;
+  --tsx-badge: #1a8343;
+  --tsx-badge-fg: #ffffff;
+  --tsx-badge-soft: #7fe6a7;
+  --tsx-badge-soft-fg: #1d1c1d;
+  --tsx-font: "TSX Sans", Lato, "Slack-Lato", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+/* ============================================================ region colors */
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"],
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] {
+  --r-bg: transparent;
+  --r-hover: rgba(var(--tsx-frame-fg-rgb), 0.14);
+  --r-pressed: rgba(var(--tsx-frame-fg-rgb), 0.2);
+  --r-selected: rgba(var(--tsx-frame-fg-rgb), 0.22);
+  --r-selected-fg: var(--tsx-frame-fg);
+  --r-fg: var(--tsx-frame-fg);
+  --r-fg-rgb: var(--tsx-frame-fg-rgb);
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] {
+  /* Transparent so the panel's gradient (below) shows through every layer. */
+  --r-bg: transparent;
+  --r-hover: var(--tsx-side-hover);
+  --r-pressed: var(--tsx-side-pressed);
+  --r-selected: var(--tsx-active);
+  --r-selected-fg: var(--tsx-active-fg);
+  --r-fg: var(--tsx-side-fg);
+  --r-fg-rgb: var(--tsx-side-fg-rgb);
+}
+
+/* Fluent (and Teams-specific) tokens mapped onto the region colors. */
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"],
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"] .fui-FluentProvider,
+html[data-tsx-theme] [data-tid="app-layout-area--nav"],
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] .fui-FluentProvider,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"],
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-FluentProvider {
+  --colorNeutralBackground1: var(--r-bg) !important;
+  --colorNeutralBackground1Hover: var(--r-hover) !important;
+  --colorNeutralBackground1Pressed: var(--r-pressed) !important;
+  --colorNeutralBackground1Selected: var(--r-selected) !important;
+  --colorNeutralBackground2: var(--r-bg) !important;
+  --colorNeutralBackground2Hover: var(--r-hover) !important;
+  --colorNeutralBackground2Pressed: var(--r-pressed) !important;
+  --colorNeutralBackground2Selected: var(--r-selected) !important;
+  --colorNeutralBackground3: var(--r-bg) !important;
+  --colorNeutralBackground3Hover: var(--r-hover) !important;
+  --colorNeutralBackground3Pressed: var(--r-pressed) !important;
+  --colorNeutralBackground3Selected: var(--r-selected) !important;
+  --colorNeutralBackground4: var(--r-bg) !important;
+  --colorNeutralBackground5: var(--r-bg) !important;
+  --colorNeutralBackground5Selected: var(--r-selected) !important;
+  --colorNeutralBackground6: var(--r-bg) !important;
+  --colorNeutralBackgroundAlpha: rgba(var(--r-fg-rgb), 0.06) !important;
+  --colorNeutralBackgroundAlpha2: rgba(var(--r-fg-rgb), 0.1) !important;
+  /* Teams-specific tokens on top of Fluent's (the Chat list panel uses 7). */
+  --colorDefaultBackground1: var(--r-bg) !important;
+  --colorDefaultBackground2: var(--r-bg) !important;
+  --colorDefaultBackground3: var(--r-bg) !important;
+  --colorDefaultBackground4: var(--r-bg) !important;
+  --colorDefaultBackground5: var(--r-bg) !important;
+  --colorDefaultBackground6: var(--r-bg) !important;
+  --colorDefaultBackground7: var(--r-bg) !important;
+  --colorDefaultBackground8: var(--r-bg) !important;
+  --colorDefaultBackground9: var(--r-bg) !important;
+  --colorSubtleBackground: transparent !important;
+  --colorSubtleBackgroundHover: var(--r-hover) !important;
+  --colorSubtleBackgroundPressed: var(--r-pressed) !important;
+  --colorSubtleBackgroundSelected: var(--r-selected) !important;
+  --colorSubtleBackgroundLightAlphaHover: var(--r-hover) !important;
+  --colorTransparentBackground: transparent !important;
+  --colorTransparentBackgroundHover: var(--r-hover) !important;
+  --colorTransparentBackgroundPressed: var(--r-pressed) !important;
+  --colorTransparentBackgroundSelected: var(--r-selected) !important;
+  --colorNeutralForeground1: var(--r-fg) !important;
+  --colorNeutralForeground1Hover: var(--r-fg) !important;
+  --colorNeutralForeground1Pressed: var(--r-fg) !important;
+  --colorNeutralForeground1Selected: var(--r-fg) !important;
+  --colorNeutralForeground2: rgba(var(--r-fg-rgb), var(--tsx-a2, 0.88)) !important;
+  --colorNeutralForeground2Hover: var(--r-fg) !important;
+  --colorNeutralForeground2Pressed: var(--r-fg) !important;
+  --colorNeutralForeground2Selected: var(--r-fg) !important;
+  --colorNeutralForeground2BrandHover: var(--r-fg) !important;
+  --colorNeutralForeground2BrandPressed: var(--r-fg) !important;
+  --colorNeutralForeground2BrandSelected: var(--r-fg) !important;
+  --colorNeutralForeground3: rgba(var(--r-fg-rgb), var(--tsx-a3, 0.74)) !important;
+  --colorNeutralForeground3Hover: var(--r-fg) !important;
+  --colorNeutralForeground3Pressed: var(--r-fg) !important;
+  --colorNeutralForeground3Selected: var(--r-fg) !important;
+  --colorNeutralForeground4: rgba(var(--r-fg-rgb), var(--tsx-a3, 0.74)) !important;
+  --colorNeutralForegroundDisabled: rgba(var(--r-fg-rgb), 0.45) !important;
+  --colorBrandForeground1: var(--r-fg) !important;
+  --colorBrandForeground2: var(--r-fg) !important;
+  --colorCompoundBrandForeground1: var(--r-fg) !important;
+  --colorCompoundBrandForeground1Hover: var(--r-fg) !important;
+  --colorCompoundBrandForeground1Pressed: var(--r-fg) !important;
+  --colorCompoundBrandStroke: var(--r-fg) !important;
+  --colorNeutralStroke1: rgba(var(--r-fg-rgb), 0.24) !important;
+  --colorNeutralStroke1Hover: rgba(var(--r-fg-rgb), 0.4) !important;
+  --colorNeutralStroke1Pressed: rgba(var(--r-fg-rgb), 0.4) !important;
+  --colorNeutralStroke1Selected: rgba(var(--r-fg-rgb), 0.4) !important;
+  --colorNeutralStroke2: rgba(var(--r-fg-rgb), 0.13) !important;
+  --colorNeutralStroke3: rgba(var(--r-fg-rgb), 0.1) !important;
+  --colorNeutralStrokeAccessible: rgba(var(--r-fg-rgb), 0.58) !important;
+  --colorNeutralStrokeAlpha: rgba(var(--r-fg-rgb), 0.13) !important;
+  --colorNeutralStrokeSubtle: rgba(var(--r-fg-rgb), 0.1) !important;
+  --colorNeutralForegroundOnBrand: var(--r-selected-fg) !important;
+  --colorBrandBackground: var(--tsx-active) !important;
+  --colorBrandBackgroundHover: var(--tsx-active) !important;
+  --colorBrandBackground2: rgba(var(--r-fg-rgb), 0.1) !important;
+  --colorBrandStroke1: var(--r-fg) !important;
+  --colorBrandStroke2: rgba(var(--r-fg-rgb), 0.3) !important;
+  --colorStrokeFocus2: var(--r-fg) !important;
+  font-family: var(--tsx-font) !important;
+}
+
+/* =================================================================== frame */
+/* One gradient behind the whole window; the title bar and rail are
+   transparent so it runs continuously through both, as in Slack. */
+html[data-tsx-theme] body,
+html[data-tsx-theme] [data-tid="experience-layout"],
+html[data-tsx-theme] .fui-AppLayout {
+  /* Diagonal, like Slack: navigation color at the top right, blending
+     toward the selected-items color at the bottom left. */
+  background: linear-gradient(200deg, var(--tsx-frame) 0%, var(--tsx-frame) 30%, var(--tsx-frame-bottom) 100%) fixed !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"],
+html[data-tsx-theme] [data-tid="app-layout-area--nav"],
+html[data-tsx-theme] [data-tid="title-bar"],
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] {
+  background: transparent !important;
+}
+
+/* Title bar: 40px, with Slack's translucent 28px search box. */
+html[data-tsx-theme] [data-tid="title-bar"] {
+  min-height: 40px !important;
+  height: 40px !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] [role="search"] {
+  height: 28px !important;
+  min-height: 28px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.2) !important;
+  box-shadow: none !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] [role="search"] *:not(input) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] [role="search"]:hover {
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.28) !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] [role="search"] *,
+html[data-tsx-theme] [data-tid="AUTOSUGGEST_INPUT"] {
+  color: var(--tsx-frame-fg) !important;
+  font-family: var(--tsx-font) !important;
+  font-size: 14px !important;
+}
+html[data-tsx-theme] [data-tid="AUTOSUGGEST_INPUT"]::placeholder {
+  color: rgba(var(--tsx-frame-fg-rgb), 0.88) !important;
+}
+
+/* Title-bar buttons (the "..." menu, profile): Teams paints a solid white
+   square while a button's menu is open or pressed. Use the frame's
+   translucent states instead. */
+html[data-tsx-theme] [data-tid="title-bar"] button {
+  background-color: transparent !important;
+  color: var(--tsx-frame-fg) !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] button:hover {
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.14) !important;
+}
+html[data-tsx-theme] [data-tid="title-bar"] button[aria-expanded="true"],
+html[data-tsx-theme] [data-tid="title-bar"] button[aria-pressed="true"],
+html[data-tsx-theme] [data-tid="title-bar"] button:active {
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.24) !important;
+}
+
+/* App rail, as in Slack: white icons and labels, the current app's icon in a
+   translucent 36px rounded square, no Teams selection bar. Teams fills the
+   selected icon (and its 2px bar) with --colorNeutralForeground3BrandSelected. */
+html[data-tsx-theme] [data-tid="app-layout-area--nav"],
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] .fui-FluentProvider {
+  --colorNeutralForeground2: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3Hover: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3Pressed: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3BrandHover: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3BrandPressed: var(--tsx-frame-fg) !important;
+  --colorNeutralForeground3BrandSelected: var(--tsx-frame-fg) !important;
+}
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button,
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button * {
+  font-family: var(--tsx-font) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--tsx-frame-fg) !important;
+}
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button,
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button .fui-Button__icon {
+  background-color: transparent !important;
+}
+/* The icon's own box becomes Slack's rounded square. */
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button .fui-Button__icon > div > div:has(> svg) {
+  width: 36px !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+  margin: 0 auto 2px !important;
+  transition: background-color 0.12s ease;
+}
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button:hover .fui-Button__icon > div > div:has(> svg) {
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.14) !important;
+}
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] button[aria-pressed="true"] .fui-Button__icon > div > div:has(> svg) {
+  background-color: rgba(var(--tsx-frame-fg-rgb), 0.24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-tsx-theme] [data-tid="app-bar-wrapper"] button .fui-Button__icon > div > div:has(> svg) {
+    transition: none;
+  }
+}
+/* Your avatar at the bottom of the rail, as in Slack (Teams puts it at the
+   top right). Same Teams button, so its menu still works; it is pinned with
+   fixed positioning rather than moved in the DOM. */
+html[data-tsx-theme] [data-tid="me-control-avatar-trigger"] {
+  position: fixed !important;
+  left: 14px !important;
+  bottom: 14px !important;
+  z-index: 10 !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  /* Teams makes this button a circle that clips its contents, which cropped
+     the photo and cut off the presence dot. */
+  border-radius: 8px !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+html[data-tsx-theme] [data-tid="me-control-avatar"] {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+}
+html[data-tsx-theme] [data-tid="me-control-avatar"] .fui-Avatar__image,
+html[data-tsx-theme] [data-tid="me-control-avatar"] .fui-Avatar__initials {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  object-fit: cover !important;
+}
+/* Presence: a small dot at the bottom right, ringed in the frame color. */
+html[data-tsx-theme] [data-tid="me-control-avatar-presence"] {
+  position: absolute !important;
+  right: -4px !important;
+  bottom: -4px !important;
+  width: 14px !important;
+  height: 14px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--tsx-frame-bottom) !important;
+  box-shadow: 0 0 0 2px var(--tsx-frame-bottom) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-tsx-theme] [data-tid="me-control-avatar-presence"] svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+html[data-tsx-theme] [data-tid="me-control-avatar-trigger"]:hover [data-tid="me-control-avatar"],
+html[data-tsx-theme] [data-tid="me-control-avatar-trigger"][aria-expanded="true"] [data-tid="me-control-avatar"] {
+  outline: 2px solid rgba(var(--tsx-frame-fg-rgb), 0.5) !important;
+  outline-offset: 2px !important;
+}
+
+/* Teams' 2px selection bar (an empty div beside the buttons) and the 1px
+   divider between the rail and the sidebar. */
+html[data-tsx-theme] [data-tid="app-bar-wrapper"] > div > div:empty {
+  visibility: hidden !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] [data-tid="slot-measurer"]::after {
+  background: transparent !important;
+}
+
+/* ===================================================================== card
+   Sidebar + content sit in one rounded card inset from the frame. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] {
+  background: linear-gradient(180deg, var(--tsx-side) 0%, var(--tsx-side) 30%, var(--tsx-side-bottom) 100%) !important;
+  border-top-left-radius: 8px !important;
+  border-bottom-left-radius: 8px !important;
+  margin-bottom: 4px !important;
+  overflow: hidden;
+  font-size: 15px !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--header"] {
+  border-top-right-radius: 8px !important;
+  margin-right: 4px !important;
+  overflow: hidden;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--main"] {
+  border-bottom-right-radius: 8px !important;
+  margin-right: 4px !important;
+  margin-bottom: 4px !important;
+  overflow: hidden;
+}
+
+/* ================================================================== sidebar */
+/* Pane title ("Chat", team name) reads like Slack's workspace name. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] h1,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] h2 {
+  color: var(--tsx-side-fg) !important;
+  font-family: var(--tsx-font) !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  line-height: 22px !important;
+}
+
+/* Filter pills (Unread, Chats...): smaller and quieter. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-ToggleButton {
+  min-height: 22px !important;
+  height: 22px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 6px !important;
+  border-color: rgba(var(--tsx-side-fg-rgb), 0.3) !important;
+  background-color: transparent !important;
+  color: rgba(var(--tsx-side-fg-rgb), 0.88) !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-ToggleButton[aria-pressed="true"] {
+  background-color: var(--tsx-active) !important;
+  color: var(--tsx-active-fg) !important;
+  border-color: var(--tsx-active) !important;
+}
+
+/* Rows: 28px tall, inset 8px, 6px corners, Lato 15px. Teams sets a taller
+   height on the row element itself, so that is reset too. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"] {
+  height: auto !important;
+  min-height: 0 !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-TreeItemLayout {
+  min-height: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  margin: 0 8px !important;
+  font-family: var(--tsx-font) !important;
+  font-size: 15px !important;
+  line-height: 28px !important;
+  color: rgba(var(--tsx-side-fg-rgb), 0.88) !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-TreeItemLayout__main,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-TreeItemLayout__main * {
+  font-size: 15px !important;
+  line-height: 20px !important;
+}
+/* Folder headers ("Favorites", "Chats"): regular weight, like Slack's sections. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-conversation-folder="true"] > .fui-TreeItemLayout,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-conversation-folder="true"] > .fui-TreeItemLayout * {
+  font-weight: 400 !important;
+  color: rgba(var(--tsx-side-fg-rgb), 0.88) !important;
+}
+
+/* Chat rows become one line: no message preview, no time, 20px avatar. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-TreeItemLayout__main > div:has([id^="message-preview-chat-list-item_"]),
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [id^="time-chat-list-item_"] {
+  display: none !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-TreeItemLayout__iconBefore {
+  width: auto !important;
+  min-width: 0 !important;
+  margin-right: 8px !important;
+  padding: 0 !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-TreeItemLayout__iconBefore > div,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-TreeItemLayout__iconBefore .fui-Avatar {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  font-size: 9px !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar__image,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar__initials,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar__icon {
+  border-radius: 4px !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-item-type="chat"] .fui-Avatar__badge {
+  transform: scale(0.7);
+  transform-origin: bottom right;
+}
+
+/* Unread conversations: Slack's heavy, full-strength name. Teams marks an
+   unread chat row by listing its "Unread" text first in aria-labelledby. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][aria-labelledby^="chat_list_unread_text"] > .fui-TreeItemLayout,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][aria-labelledby^="chat_list_unread_text"] > .fui-TreeItemLayout [id^="title-chat-list-item_"] {
+  font-weight: 900 !important;
+  color: var(--tsx-side-fg) !important;
+}
+
+/* Sidebar badges: the folder rule above colors everything in a folder header
+   with the sidebar text color, which made the unread count on a collapsed
+   section crimson on blue. Counts on section headers get the notification
+   pastel (like Slack's); other badges ("New") keep white on their color. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-Badge,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-conversation-folder="true"] > .fui-TreeItemLayout .fui-Badge * {
+  color: var(--tsx-active-fg) !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-conversation-folder="true"] > .fui-TreeItemLayout .fui-Badge {
+  background-color: var(--tsx-badge-soft) !important;
+  color: var(--tsx-badge-soft-fg) !important;
+  font-weight: 900 !important;
+  font-size: 11px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  border: 0 !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [data-conversation-folder="true"] > .fui-TreeItemLayout .fui-Badge * {
+  color: var(--tsx-badge-soft-fg) !important;
+}
+
+/* Channels get Slack's "#" prefix. */
+html[data-tsx-theme] [data-tid^="channel-list-item-text-"]::before {
+  content: "#";
+  display: inline-block;
+  width: 1.1em;
+  opacity: 0.75;
+}
+
+/* Hover and selected rows. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-TreeItemLayout:hover {
+  background-color: var(--tsx-side-hover) !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][aria-selected="true"] > .fui-TreeItemLayout,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][data-tabster*="LeftRailSelectedItem"] > .fui-TreeItemLayout {
+  background-color: var(--tsx-active) !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][aria-selected="true"] > .fui-TreeItemLayout *,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][data-tabster*="LeftRailSelectedItem"] > .fui-TreeItemLayout * {
+  color: var(--tsx-active-fg) !important;
+}
+/* Teams draws a heavy focus ring on the row after a mouse click; keyboard
+   focus (:focus-visible) keeps Fluent's ring. */
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"]:focus:not(:focus-visible),
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] [role="treeitem"]:focus:not(:focus-visible) > .fui-TreeItemLayout {
+  outline: none !important;
+}
+
+/* ======================================================= presence and badges */
+html[data-tsx-theme] .fui-FluentProvider {
+  --colorPaletteLightGreenForeground3: var(--tsx-presence) !important;
+}
+/* Notification badges: Slack's pill, a soft pastel of the notification
+   color with dark text, no outline ring. */
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] .fui-CounterBadge,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-CounterBadge {
+  background-color: var(--tsx-badge-soft) !important;
+  color: var(--tsx-badge-soft-fg) !important;
+  font-family: var(--tsx-font) !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 6px !important;
+  border-radius: 9px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+/* Fluent draws the badge's outline ring with ::after; Slack has none. */
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] .fui-CounterBadge::after,
+html[data-tsx-theme] [data-tid="app-layout-area--mid-nav"] .fui-CounterBadge::after {
+  border: 0 !important;
+}
+
+/* =========================================================== content header */
+html[data-tsx-theme] [data-tid="entity-header"] {
+  border-bottom: 1px solid var(--colorNeutralStroke2) !important;
+  box-shadow: none !important;
+  font-family: var(--tsx-font) !important;
+}
+html[data-tsx-theme] [data-tid="chat-title"],
+html[data-tsx-theme] [data-tid="chat-title"] *,
+html[data-tsx-theme] [data-tid="channelTitle-text"] {
+  font-family: var(--tsx-font) !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+}
+
+/* ================================================================= messages
+   Slack layout: no bubbles, everything left-aligned and full width, name and
+   time on one line above the text, a soft highlight on hover. Colors come
+   from Teams' own tokens so this works in Teams' light and dark themes. */
+html[data-tsx-theme] [data-tid="message-pane-layout"],
+html[data-tsx-theme] [data-tid="channel-pane-viewport"] {
+  font-family: var(--tsx-font) !important;
+}
+/* Teams sets its own font on message text, names and times; code keeps its
+   monospace font. */
+html[data-tsx-theme] [data-message-content] :is(p, div, span, li, a, strong, em, b, i, u, s, h1, h2, h3, h4, blockquote, td, th):not(pre, pre *, code, code *),
+html[data-tsx-theme] :is(.fui-ChatMessage__author, .fui-ChatMyMessage__author, .fui-ChatMessage__timestamp, .fui-ChatMyMessage__timestamp),
+html[data-tsx-theme] :is(.fui-ChatMessage__author, .fui-ChatMyMessage__author) * {
+  font-family: var(--tsx-font) !important;
+}
+html[data-tsx-theme] .fui-Chat {
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 20px !important;
+  padding-right: 20px !important;
+}
+html[data-tsx-theme] .fui-unstable-ChatItem {
+  border-radius: 0 !important;
+}
+html[data-tsx-theme] .fui-unstable-ChatItem:hover {
+  background-color: var(--colorNeutralBackground1Hover) !important;
+}
+
+html[data-tsx-theme] .fui-ChatMessage__body,
+html[data-tsx-theme] .fui-ChatMyMessage__body {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  max-width: 100% !important;
+  color: var(--colorNeutralForeground1) !important;
+  font-size: 15px !important;
+  line-height: 1.46668 !important;
+}
+
+/* Long messages must not squeeze the avatar column (it shifted text left). */
+html[data-tsx-theme] .fui-ChatMessage__avatar {
+  flex-shrink: 0 !important;
+  align-self: flex-start !important;
+}
+/* Slack aligns the avatar with the name line; Teams puts it beside the first
+   line of text, a full line lower, so consecutive senders' avatars nearly
+   touch. Lift it to the name (the header row above is ~17px plus spacing). */
+html[data-tsx-theme] .fui-ChatMessage:has(> div > .fui-ChatMessage__author) .fui-ChatMessage__avatar {
+  transform: translateY(calc(-1 * var(--tsx-avatar-lift, 21px)));
+}
+/* Breathing room where a new person's group starts, as in Slack. */
+html[data-tsx-theme] .fui-unstable-ChatItem:has(.fui-ChatMessage__avatar),
+html[data-tsx-theme] .fui-unstable-ChatItem:has(.fui-ChatMyMessage[data-tsx-first]) {
+  /* Slack's name line is taller than Teams'; 14px here gives the same
+     16-19px of visible space before a new person's name as Slack. */
+  padding-top: 14px !important;
+}
+/* Each message body spans the full row (there is no bubble to see), so:
+   hovering anywhere on the line shows Teams' reaction/actions toolbar, as in
+   Slack, and that toolbar, which Teams anchors to the body's right edge,
+   sits at the right side of the row. */
+html[data-tsx-theme] .fui-ChatMessage__body,
+html[data-tsx-theme] .fui-ChatMyMessage__body {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+}
+
+/* Your own messages: pull them to the left, aligned with everyone else's. */
+html[data-tsx-theme] .fui-ChatMyMessage {
+  margin-right: 0 !important;
+}
+html[data-tsx-theme] .fui-ChatMyMessage > div:has(> .fui-ChatMyMessage__timestamp) {
+  flex-direction: row-reverse !important;
+  justify-content: flex-end !important;
+  margin-right: 0 !important;
+}
+html[data-tsx-theme] .fui-ChatMyMessage > div:has(> .fui-ChatMyMessage__body) {
+  justify-content: flex-start !important;
+  padding-left: 40px !important;
+}
+/* Teams right-aligns the body's content (images, cards, the read receipt row)
+   with text-align: right; start it on the left like everyone else's. */
+html[data-tsx-theme] .fui-ChatMyMessage__body {
+  text-align: start !important;
+}
+
+/* Slack shows your name and avatar on your own messages; Teams hides them.
+   me.js tags the first message of each of your groups with data-tsx-first
+   and puts your photo URL in --tsx-me-avatar. Teams keeps your name in the
+   DOM but visually hidden, so it only needs un-hiding. */
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first] {
+  position: relative !important;
+}
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: var(--tsx-me-avatar, none) center / cover no-repeat, var(--colorNeutralBackground3);
+}
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first] .fui-ChatMyMessage__author,
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first] .fui-ChatMyMessage__author * {
+  position: static !important;
+  clip: auto !important;
+  clip-path: none !important;
+  width: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+  opacity: 1 !important;
+  display: inline !important;
+}
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first] > div:has(> .fui-ChatMyMessage__timestamp) {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  margin-left: 40px !important;
+  /* Same 17px header height as other people's messages (it was 21px, which
+     put your text 4px lower under your name). */
+  line-height: 17px !important;
+}
+html[data-tsx-theme] .fui-ChatMyMessage[data-tsx-first] > div:has(> .fui-ChatMyMessage__timestamp) * {
+  line-height: 17px !important;
+}
+
+html[data-tsx-theme] .fui-ChatMessage__author,
+html[data-tsx-theme] .fui-ChatMyMessage__author {
+  font-weight: 900 !important;
+  font-size: 15px !important;
+  color: var(--colorNeutralForeground1) !important;
+}
+html[data-tsx-theme] .fui-ChatMessage__timestamp,
+html[data-tsx-theme] .fui-ChatMyMessage__timestamp {
+  font-size: 12px !important;
+  color: var(--colorNeutralForeground3) !important;
+}
+
+/* Slack uses rounded-square avatars. */
+html[data-tsx-theme] .fui-ChatMessage__avatar .fui-Avatar,
+html[data-tsx-theme] .fui-ChatMessage__avatar.fui-Avatar,
+html[data-tsx-theme] .fui-ChatMessage__avatar .fui-Avatar__image,
+html[data-tsx-theme] .fui-ChatMessage__avatar .fui-Avatar__initials,
+html[data-tsx-theme] .fui-ChatMessage__avatar .fui-Avatar__icon {
+  border-radius: 6px !important;
+}
+
+/* Reactions sit at the left under the message, as in Slack (Teams pushes the
+   ones on your own messages to the right). */
+html[data-tsx-theme] .fui-ChatMyMessage__reactions {
+  justify-content: flex-start !important;
+}
+/* Teams hangs the reaction row out of a 0px-tall box into a 21px bottom
+   margin it reserves on the message. Put the row back in normal flow with
+   Slack's spacing (a little air above, less below) and drop the reserve. */
+html[data-tsx-theme] .fui-ChatMessage__reactions,
+html[data-tsx-theme] .fui-ChatMyMessage__reactions {
+  position: static !important;
+  top: auto !important;
+  bottom: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  /* Slack: 4px below the text; the row's own 4px bottom padding follows. */
+  margin: 4px 0 0 !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-message"]:has(> .fui-ChatMessage__reactions),
+html[data-tsx-theme] [data-tid="chat-pane-message"]:has(> .fui-ChatMyMessage__reactions) {
+  margin-bottom: 0 !important;
+}
+
+/* Message rows, measured from Slack: 4px above and below every message
+   (Teams packs consecutive ones 1-3px apart, or 22px when one has
+   reactions). The first message of a person's group gets 8px on top (rule
+   below wins on specificity). */
+html[data-tsx-theme] .fui-unstable-ChatItem {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+}
+/* Teams adds 2px more on top of every message; with it the gap between
+   lines is 10px instead of Slack's 8px. */
+html[data-tsx-theme] .fui-ChatMessage,
+html[data-tsx-theme] .fui-ChatMyMessage {
+  padding-top: 0 !important;
+}
+
+/* Reactions: Slack's pills. */
+html[data-tsx-theme] [data-tid="diverse-reaction-pill-button"] {
+  border-radius: 12px !important;
+  background: var(--colorNeutralBackground3) !important;
+  border: 1px solid transparent !important;
+  min-height: 24px !important;
+}
+html[data-tsx-theme] [data-tid="diverse-reaction-pill-button"][aria-pressed="true"] {
+  background: var(--colorBrandBackground2) !important;
+  border-color: var(--colorBrandStroke1) !important;
+}
+
+/* ================================================================= composer
+   Slack's message box: full width, 1px border, 8px corners, the text on the
+   first line and a toolbar row underneath (tools left, Send right). */
+/* The footer is a centered item in a flex row; make it stretch instead. */
+html[data-tsx-theme] [data-tid="message-pane-footer"],
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] {
+  max-width: none !important;
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  font-family: var(--tsx-font) !important;
+}
+html[data-tsx-theme] [data-tid="message-pane-footer"] {
+  padding: 0 20px 20px !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> div > [data-tid="compose-editor-viewport"]) {
+  background: var(--colorNeutralBackground1) !important;
+  border: 1px solid var(--colorNeutralStroke1) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> div > [data-tid="compose-editor-viewport"]):focus-within {
+  border-color: var(--colorNeutralStrokeAccessible) !important;
+}
+/* "Replying to external participants" sits on top of the box. */
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] > div:has(> button[aria-label="Close notification"]) {
+  border-radius: 8px 8px 0 0 !important;
+  border-bottom: 0 !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] > div:has(> button[aria-label="Close notification"]) ~ div div:has(> div > [data-tid="compose-editor-viewport"]) {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+/* The editor viewport and the toolbar group are siblings in a flex row.
+   Wrapping that row puts the editor on its own line with the tools below. */
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> [data-tid="compose-editor-viewport"]) {
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  padding: 0 6px 4px !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] [data-tid="compose-editor-viewport"] {
+  flex: 1 0 100% !important;
+  order: 0 !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] [data-tid="compose-editor-viewport"] > [data-tid="ckeditor"] {
+  min-height: 22px !important;
+  padding: 10px 6px 6px !important;
+  font-family: var(--tsx-font) !important;
+  font-size: 15px !important;
+  background: transparent !important;
+}
+/* The toolbar group: tools on the left, Send pushed to the right. */
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> [data-tid="compose-editor-viewport"]) > div:not([data-tid="compose-editor-viewport"]) {
+  flex: 1 1 100% !important;
+  order: 1 !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> [data-tid="compose-editor-viewport"]) [role="toolbar"]:has([data-tid="sendMessageCommands-send"]) {
+  margin-left: auto !important;
+}
+html[data-tsx-theme] [data-tid="chat-pane-compose-message-footer"] div:has(> [data-tid="compose-editor-viewport"]) button {
+  border-radius: 4px !important;
+}
+
+/* ============================================================ accessibility */
+/* Stronger keyboard focus: a 2px ring on elements Fluent doesn't already
+   ring, in Teams' own focus color on content (black in light theme, white in
+   dark) and the frame's text color on the title bar and rail. */
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"] .fui-FluentProvider,
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] .fui-FluentProvider {
+  --colorStrokeFocus2: var(--tsx-frame-fg) !important;
+}
+html[data-tsx-theme] :focus-visible:not([data-fui-focus-visible]):not(input):not([contenteditable="true"]) {
+  /* Teams' own focus color: black in its light theme, white in dark. */
+  outline: 2px solid var(--colorStrokeFocus2, currentColor) !important;
+  outline-offset: 2px !important;
+}
+html[data-tsx-theme] [data-tid="app-layout-area--title-bar"] :focus-visible:not([data-fui-focus-visible]),
+html[data-tsx-theme] [data-tid="app-layout-area--nav"] :focus-visible:not([data-fui-focus-visible]) {
+  outline-color: var(--tsx-frame-fg) !important;
+}
+html[data-tsx-theme] [data-tid="message-pane-list-viewport"]:focus-visible,
+html[data-tsx-theme] [data-tid="channel-pane-viewport"]:focus-visible {
+  outline-offset: -2px !important;
+}
+
+/* High contrast (popup option, or the OS "Increase contrast" setting):
+   full-strength secondary text, stronger borders and a selected-row ring. */
+html[data-tsx-theme][data-tsx-hc] {
+  --tsx-a2: 1;
+  --tsx-a3: 0.92;
+}
+html[data-tsx-theme][data-tsx-hc] .fui-ChatMessage__timestamp,
+html[data-tsx-theme][data-tsx-hc] .fui-ChatMyMessage__timestamp {
+  color: var(--colorNeutralForeground1) !important;
+}
+html[data-tsx-theme][data-tsx-hc] [data-tid="chat-pane-compose-message-footer"] div:has(> div > [data-tid="compose-editor-viewport"]) {
+  border: 2px solid var(--colorNeutralForeground1) !important;
+}
+html[data-tsx-theme][data-tsx-hc] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][aria-selected="true"] > .fui-TreeItemLayout,
+html[data-tsx-theme][data-tsx-hc] [data-tid="app-layout-area--mid-nav"] [role="treeitem"][data-tabster*="LeftRailSelectedItem"] > .fui-TreeItemLayout {
+  outline: 2px solid var(--tsx-side-fg) !important;
+  outline-offset: 1px !important;
+}
+
+/* Readable line length (popup option): about 80 characters per line. */
+html[data-tsx-theme][data-tsx-readable] .fui-ChatMessage__body,
+html[data-tsx-theme][data-tsx-readable] .fui-ChatMyMessage__body {
+  max-width: 80ch !important;
+}

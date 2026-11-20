@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slack UI for MS Teams</title>
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --fg: #1d1c1d; --dim: #616061; --line: #e8e8e8;
+    --field: #8d8d8d; --accent: #1164a3; --err: #c4174c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1d21; --fg: #d1d2d3; --dim: #ababad; --line: #35373b; --field: #6b6d70; --accent: #1d9bd1; --err: #ff6b8b; }
+  }
+  body { margin: 0; width: 300px; background: var(--bg); color: var(--fg);
+    font: 14px Lato, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { background: #9e0b2e; color: #fff; padding: 12px 16px; font-weight: 800; font-size: 15px; }
+  main { padding: 6px 16px 12px; }
+  .opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .opt input { margin-top: 2px; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+  .opt label, .t { font-weight: 600; cursor: pointer; }
+  .d { color: var(--dim); font-size: 12px; margin-top: 2px; }
+  kbd { font: inherit; font-weight: 700; }
+  .theme { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .theme .t { cursor: default; display: block; }
+  .swatches { display: flex; gap: 4px; margin: 8px 0 6px; }
+  .swatches span { width: 22px; height: 22px; border-radius: 5px; border: 1px solid var(--field); }
+  #slackTheme { width: 100%; box-sizing: border-box; font: 12px ui-monospace, Menlo, monospace; padding: 6px 8px;
+    border: 1px solid var(--field); border-radius: 6px; background: transparent; color: var(--fg); }
+  #slackTheme:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  #slackTheme[aria-invalid="true"] { border-color: var(--err); }
+  .err { color: var(--err); font-size: 12px; margin-top: 4px; }
+  .err:empty, .warn:empty { display: none; }
+  .warn { margin-top: 4px; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+  button { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--field);
+    background: transparent; color: var(--fg); cursor: pointer; }
+  button:hover { border-color: var(--fg); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .theme button { margin-top: 6px; }
+  #count { color: var(--dim); font-size: 12px; }
+  h2.sec { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<header>Slack UI for MS Teams</header>
+<main>
+  <div class="opt">
+    <input type="checkbox" id="theme" aria-describedby="theme-d">
+    <div><label for="theme">Slack look</label><div class="d" id="theme-d">Slack theme colors, compact sidebar, flat left-aligned messages.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="switcher" aria-describedby="switcher-d">
+    <div><label for="switcher">Quick switcher</label><div class="d" id="switcher-d"><kbd>⌘K</kbd> to jump to any chat, channel or team.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="altArrows" aria-describedby="altArrows-d">
+    <div><label for="altArrows">Sidebar navigation</label><div class="d" id="altArrows-d"><kbd>⌥↑</kbd> / <kbd>⌥↓</kbd> for the previous or next conversation (not while typing).</div></div>
+  </div>
+  <div class="theme">
+    <label class="t" for="slackTheme">Slack theme</label>
+    <div class="d" id="themeHelp">Paste the colors from Slack's “Copy theme”: navigation, selected item, presence, notifications.</div>
+    <div class="swatches" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <input type="text" id="slackTheme" spellcheck="false" autocomplete="off" aria-describedby="themeHelp themeError themeWarn">
+    <div class="err" id="themeError" role="status"></div>
+    <div class="d warn" id="themeWarn" role="status"></div>
+    <button id="resetTheme" type="button">Reset to default</button>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="windowGradient" aria-describedby="windowGradient-d">
+    <div><label for="windowGradient">Window gradient</label><div class="d" id="windowGradient-d">Blend the navigation and selected-item colors in the window frame.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="darkerSidebars" aria-describedby="darkerSidebars-d">
+    <div><label for="darkerSidebars">Darker sidebars</label><div class="d" id="darkerSidebars-d">A dark sidebar instead of a light tint.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="openInChat" aria-describedby="openInChat-d">
+    <div><label for="openInChat">Open in Chat</label><div class="d" id="openInChat-d">Start on your conversations, like Slack, instead of the last Teams app.</div></div>
+  </div>
+  <h2 class="sec">Accessibility</h2>
+  <div class="opt">
+    <input type="checkbox" id="highContrast" aria-describedby="highContrast-d">
+    <div><label for="highContrast">High contrast</label><div class="d" id="highContrast-d">Full-strength text and stronger borders. Also turns on with the system's “Increase contrast” setting.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="readableWidth" aria-describedby="readableWidth-d">
+    <div><label for="readableWidth">Readable line length</label><div class="d" id="readableWidth-d">Wrap messages at about 80 characters.</div></div>
+  </div>
+  <div class="opt">
+    <input type="checkbox" id="announceMessages" aria-describedby="announceMessages-d">
+    <div><label for="announceMessages">Announce new messages</label><div class="d" id="announceMessages-d">Screen readers read new messages in the open conversation as they arrive.</div></div>
+  </div>
+  <div class="d" style="padding:8px 0">Always on: <kbd>⌥F6</kbd> / <kbd>⇧⌥F6</kbd> cycles focus between regions; jumps and sidebar moves are announced. High contrast, readable line length and the stronger focus rings are part of the Slack look and need it turned on.</div>
+  <div class="d" id="clear-d">The index holds conversation names, IDs and visit times, only on this computer. An open Teams tab re-adds what is on screen.</div>
+  <div class="row"><span id="count" role="status"></span><button id="clear" type="button" aria-describedby="clear-d">Clear index</button></div>
+</main>
+<script src="../src/store.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

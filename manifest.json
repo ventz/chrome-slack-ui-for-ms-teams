@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Slack UI for MS Teams",
+  "short_name": "Slack UI for Teams",
+  "version": "0.1.0",
+  "description": "Makes the Microsoft Teams web app look and behave more like Slack: your Slack theme, a compact sidebar, flat messages, and a Cmd+K quick switcher.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/*.woff2"],
+      "matches": ["https://teams.microsoft.com/*", "https://teams.cloud.microsoft/*"]
+    }
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_title": "Slack UI for MS Teams",
+    "default_popup": "popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://teams.microsoft.com/*",
+        "https://teams.cloud.microsoft/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": false,
+      "css": ["src/slack.css"],
+      "js": [
+        "src/selectors.js",
+        "src/store.js",
+        "src/indexer.js",
+        "src/switcher.js",
+        "src/keys.js",
+        "src/fonts.js",
+        "src/a11y.js",
+        "src/me.js",
+        "src/main.js"
+      ]
+    }
+  ]
+}
